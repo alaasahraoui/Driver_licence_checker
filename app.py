@@ -16,17 +16,18 @@ app = Flask(__name__)
 # ==========================================
 TWILIO_SID = MY_TWILIO_SID
 TWILIO_TOKEN = MY_TWILIO_TOKEN
-TWILIO_PHONE = "+32470195128"
-OFFICIAL_NUMBER = "+32470195128"
+TWILIO_PHONE = "+393494373097"
+OFFICIAL_NUMBER = "+390645775962"
 
 # NGROK URL - Set this manually or via environment variable
 # Example: https://abc123.ngrok.io
 NGROK_URL = os.getenv("NGROK_URL", "").rstrip("/")
 
 # Test Data
-DOB_DTMF = "15041985"
-LICENSE_NUM_DTMF = "1234567"
-
+DOB_DTMF = "18052001"
+LICENSE_NUM_DTMF = "**5933306*"
+#birthdate:11031998
+#drivers license:**5363386*
 # Output log
 LOG_FILE = "conversation_history.txt"
 
@@ -37,7 +38,7 @@ TRANSCRIPTS_DIR = "transcripts"
 # Real-Time Transcription settings (Twilio <Start><Transcription>)
 # For debugging, use both_tracks + partialResults=true
 RTT_TRACK = os.getenv("RTT_TRACK", "both_tracks")
-RTT_LANGUAGE_CODE = os.getenv("RTT_LANGUAGE_CODE", "en-US")
+RTT_LANGUAGE_CODE = os.getenv("RTT_LANGUAGE_CODE", "it-IT")
 RTT_ENGINE = os.getenv("RTT_ENGINE", "google")  # depends on your account setup
 RTT_PARTIAL_RESULTS = os.getenv("RTT_PARTIAL_RESULTS", "true")  # "true" or "false"
 
@@ -175,9 +176,9 @@ def ivr():
     />
   </Start>
 
-  <Pause length="2"/>
-  <Play digits="{DOB_DTMF}"/>
-  <Pause length="1"/>
+  <Pause length="48"/>
+  <Play digits="{DOB_DTMF}#"/>
+  <Pause length="8"/>
   <Play digits="{LICENSE_NUM_DTMF}#"/>
 
   <!-- Increase if the IVR takes longer to speak -->
