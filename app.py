@@ -5,6 +5,8 @@ from flask import Flask, request, Response
 from twilio.rest import Client
 from twilio.twiml.voice_response import VoiceResponse, Gather  # keep Gather import (structure preserved)
 from key import MY_TWILIO_SID, MY_TWILIO_TOKEN
+import threading
+from faster_whisper import WhisperModel
 
 # NEW import (still useful if you also want to download the audio recording)
 import requests
@@ -18,10 +20,12 @@ TWILIO_SID = MY_TWILIO_SID
 TWILIO_TOKEN = MY_TWILIO_TOKEN
 TWILIO_PHONE = "+393494373097"
 OFFICIAL_NUMBER = "+390645775962"
-
+WHISPER_MODEL_NAME = os.getenv("WHISPER_MODEL", "small")  # tiny/base/small/medium/large-v3
+WHISPER_LANGUAGE = os.getenv("WHISPER_LANGUAGE", "it")
+_whisper_model = WhisperModel(WHISPER_MODEL_NAME, device="cpu", compute_type="int8")
 # NGROK URL - Set this manually or via environment variable
 # Example: https://abc123.ngrok.io
-NGROK_URL = os.getenv("NGROK_URL", "").rstrip("/")
+NGROK_URL = "https://haggishly-unrecognitory-arlena.ngrok-free.dev"
 
 # Test Data
 DOB_DTMF = "18052001"
@@ -45,6 +49,22 @@ RTT_PARTIAL_RESULTS = os.getenv("RTT_PARTIAL_RESULTS", "true")  # "true" or "fal
 # ==========================================
 # Initialize Log File + Folders
 # ==========================================
+def transcribe_audio_to_text(audio_path: str, out_txt_path: str):
+    segments, info = _whisper_model.transcribe(
+        audio_path,
+        language=WHISPER_LANGUAGE,
+        vad_filter=True
+    )
+    text = " ".join(seg.text.strip() for seg in segments).strip()
+
+    with open(out_txt_path, "w", encoding="utf-8") as f:
+        f.write(text + "\n")
+
+    log_message(f"TRANSCRIPTION SAVED: {out_txt_path}")
+    return text
+
+
+
 def init_log():
     if not os.path.exists(LOG_FILE):
         with open(LOG_FILE, "w", encoding="utf-8") as f:
@@ -148,6 +168,19 @@ def start_auto_check():
 
 @app.route("/ivr", methods=["POST"])
 def ivr():
+    log_message("IVR ENDPOINT CALLED")
+
+    twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Pause length="48"/>
+  <Play digits="{DOB_DTMF}#"/>
+  <Pause length="8"/>
+  <Play digits="{LICENSE_NUM_DTMF}#"/>
+  <Pause length="90"/>
+  <Hangup/>
+</Response>
+"""
+    return Response(twiml, mimetype="text/xml")
     """
     TwiML:
     1) Starts Twilio Real-Time Transcription (<Start><Transcription>).
@@ -260,8 +293,61 @@ def transcription():
 
     return ("", 204)
 
+def process_recording(recording_url: str, call_sid: str, recording_sid: str):
+    audio_url = recording_url + ".wav"
+    audio_path = os.path.join(RECORDINGS_DIR, f"{call_sid}_{recording_sid}.wav")
+    out_txt_path = os.path.join(TRANSCRIPTS_DIR, f"{call_sid}_{recording_sid}.txt")
+
+    # Idempotent: if we already did it, skip
+    if os.path.exists(out_txt_path):
+        log_message(f"SKIP: transcript already exists {out_txt_path}")
+        return
+
+    try:
+        # Download (skip if already downloaded)
+        if not os.path.exists(audio_path):
+            log_message(f"DOWNLOADING RECORDING: {audio_url}")
+            r = requests.get(audio_url, auth=(TWILIO_SID, TWILIO_TOKEN), timeout=60)
+            r.raise_for_status()
+            with open(audio_path, "wb") as f:
+                f.write(r.content)
+            log_message(f"RECORDING SAVED: {audio_path}")
+
+        # Transcribe to continuous text
+        transcribe_audio_to_text(audio_path, out_txt_path)
+
+    except Exception as e:
+        log_message(f"ERROR PROCESSING RECORDING: {e}")
+
+
 @app.route("/save_transcript", methods=["POST"])
 def save_transcript():
+    log_message("SAVE_TRANSCRIPT (recording callback) ENDPOINT CALLED")
+    data = request.values.to_dict()
+    log_message(f"RECEIVED RECORDING CALLBACK DATA: {data}")
+
+    recording_status = data.get("RecordingStatus", "")
+    recording_url = data.get("RecordingUrl", "")
+    recording_sid = data.get("RecordingSid", "UNKNOWN_REC_SID")
+    call_sid = data.get("CallSid", "UNKNOWN_CALL_SID")
+
+    if recording_status != "completed":
+        return ("", 204)
+
+    if not recording_url:
+        log_message("ERROR: RecordingUrl missing in callback payload.")
+        return ("", 204)
+
+    # Do the heavy work after returning quickly to Twilio
+    t = threading.Thread(
+        target=process_recording,
+        args=(recording_url, call_sid, recording_sid),
+        daemon=True
+    )
+    t.start()
+
+    return ("", 204)
+
     """
     RecordingStatusCallback:
     Downloads the audio recording and saves it locally.
