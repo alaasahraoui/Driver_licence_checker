@@ -1,16 +1,19 @@
 import os
+import json
 import datetime
-from flask import Flask, request
+from flask import Flask, request, Response
 from twilio.rest import Client
 from twilio.twiml.voice_response import VoiceResponse, Gather  # keep Gather import (structure preserved)
 from key import MY_TWILIO_SID, MY_TWILIO_TOKEN
 
-# NEW imports (needed to download + transcribe)
+# NEW import (still useful if you also want to download the audio recording)
 import requests
 
 app = Flask(__name__)
 
+# ==========================================
 # Configuration
+# ==========================================
 TWILIO_SID = MY_TWILIO_SID
 TWILIO_TOKEN = MY_TWILIO_TOKEN
 TWILIO_PHONE = "+32470195128"
@@ -18,36 +21,41 @@ OFFICIAL_NUMBER = "+32470195128"
 
 # NGROK URL - Set this manually or via environment variable
 # Example: https://abc123.ngrok.io
-NGROK_URL = os.getenv('NGROK_URL', '').rstrip('/')
+NGROK_URL = os.getenv("NGROK_URL", "").rstrip("/")
 
 # Test Data
 DOB_DTMF = "15041985"
 LICENSE_NUM_DTMF = "1234567"
 
-# Output file
+# Output log
 LOG_FILE = "conversation_history.txt"
 
-# NEW: where we store audio + transcript
+# Artifacts folders
 RECORDINGS_DIR = "recordings"
 TRANSCRIPTS_DIR = "transcripts"
 
+# Real-Time Transcription settings (Twilio <Start><Transcription>)
+# For debugging, use both_tracks + partialResults=true
+RTT_TRACK = os.getenv("RTT_TRACK", "both_tracks")
+RTT_LANGUAGE_CODE = os.getenv("RTT_LANGUAGE_CODE", "en-US")
+RTT_ENGINE = os.getenv("RTT_ENGINE", "google")  # depends on your account setup
+RTT_PARTIAL_RESULTS = os.getenv("RTT_PARTIAL_RESULTS", "true")  # "true" or "false"
+
 # ==========================================
-# Initialize Log File
+# Initialize Log File + Folders
 # ==========================================
 def init_log():
     if not os.path.exists(LOG_FILE):
         with open(LOG_FILE, "w", encoding="utf-8") as f:
             f.write("=== CALL LOGS ===\n")
 
-    # create folders for artifacts
     os.makedirs(RECORDINGS_DIR, exist_ok=True)
     os.makedirs(TRANSCRIPTS_DIR, exist_ok=True)
 
-def log_message(message):
+def log_message(message: str):
     """Save message to text file"""
     timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     log_entry = f"[{timestamp}] {message}\n"
-
     try:
         with open(LOG_FILE, "a", encoding="utf-8") as f:
             f.write(log_entry)
@@ -56,51 +64,47 @@ def log_message(message):
         print(f"ERROR LOGGING: {e}")
 
 # ==========================================
-# NEW: Transcription helper (local)
+# Transcript file helpers (Real-Time Transcription)
 # ==========================================
-def transcribe_audio_local(audio_path: str) -> str:
+def transcript_text_path(call_sid: str, transcription_sid: str) -> str:
+    return os.path.join(TRANSCRIPTS_DIR, f"{call_sid}_{transcription_sid}.txt")
+
+def transcript_events_path(call_sid: str, transcription_sid: str) -> str:
+    return os.path.join(TRANSCRIPTS_DIR, f"{call_sid}_{transcription_sid}.jsonl")
+
+def append_transcript_line(call_sid: str, transcription_sid: str, line: str):
+    path = transcript_text_path(call_sid, transcription_sid)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(line.rstrip() + "\n")
+
+def append_event_jsonl(call_sid: str, transcription_sid: str, payload: dict):
+    path = transcript_events_path(call_sid, transcription_sid)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(payload, ensure_ascii=False) + "\n")
+
+def safe_get_payload(req) -> dict:
     """
-    Prototype transcription using faster-whisper (recommended).
-    Requirements:
-      pip install faster-whisper
-      ffmpeg installed and available in PATH
+    Twilio webhooks are often form-encoded, but some features may send JSON.
+    Support both.
     """
-    try:
-        from faster_whisper import WhisperModel
-    except Exception:
-        return "[transcription not available - install faster-whisper and ffmpeg]"
-
-    model = WhisperModel("base", device="cpu", compute_type="int8")
-    segments, _ = model.transcribe(audio_path, vad_filter=False)
-
-    parts = []
-    for seg in segments:
-        t = (seg.text or "").strip()
-        if t:
-            parts.append(t)
-
-    return " ".join(parts).strip() if parts else "[empty transcript]"
-
-def save_transcript_file(call_sid: str, recording_sid: str, text: str) -> str:
-    filename = f"{call_sid}_{recording_sid}.txt"
-    path = os.path.join(TRANSCRIPTS_DIR, filename)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text)
-    return path
+    payload = req.get_json(silent=True)
+    if isinstance(payload, dict):
+        return payload
+    return req.values.to_dict()
 
 # ==========================================
 # Routes
 # ==========================================
-
-@app.route('/')
+@app.route("/")
 def home():
     log_message("HOME PAGE ACCESSED")
     return (
         "Server is running on port 5500\n"
-        f"NGROK_URL: {NGROK_URL if NGROK_URL else 'NOT SET - Use: set NGROK_URL=https://your-url.ngrok.io'}"
+        f"NGROK_URL: {NGROK_URL if NGROK_URL else 'NOT SET - Use: set NGROK_URL=https://your-url.ngrok.io'}\n"
+        f"RTT_TRACK: {RTT_TRACK}, RTT_LANGUAGE_CODE: {RTT_LANGUAGE_CODE}, RTT_ENGINE: {RTT_ENGINE}, RTT_PARTIAL_RESULTS: {RTT_PARTIAL_RESULTS}"
     )
 
-@app.route('/start-auto-check')
+@app.route("/start-auto-check")
 def start_auto_check():
     try:
         if not NGROK_URL:
@@ -118,17 +122,19 @@ def start_auto_check():
             from_=TWILIO_PHONE,
             url=f"{NGROK_URL}/ivr",
             method="POST",
+
+            # Keep recording if you also want the audio saved
             record=True,
 
-            # NEW: ask Twilio to notify us when the recording is ready
+            # Recording callbacks (audio download handled in /save_transcript)
             recording_status_callback=f"{NGROK_URL}/save_transcript",
             recording_status_callback_method="POST",
             recording_status_callback_event=["in-progress", "completed", "absent"],
 
-            # Optional but useful for logs/debugging
+            # Optional call status callbacks
             status_callback=f"{NGROK_URL}/call_status",
             status_callback_method="POST",
-            status_callback_event=["initiated", "ringing", "answered", "completed"]
+            status_callback_event=["initiated", "ringing", "answered", "completed"],
         )
 
         msg = f"CALL INITIATED - SID: {call.sid} - Using URL: {NGROK_URL}/ivr"
@@ -139,45 +145,131 @@ def start_auto_check():
         log_message(error_msg)
         return f"<h1>{error_msg}</h1>"
 
-@app.route('/ivr', methods=['POST'])
+@app.route("/ivr", methods=["POST"])
 def ivr():
+    """
+    TwiML:
+    1) Starts Twilio Real-Time Transcription (<Start><Transcription>).
+    2) Sends DTMF digits.
+    3) Waits while the IVR speaks (so it can be transcribed).
+    """
     log_message("IVR ENDPOINT CALLED")
-    response = VoiceResponse()
 
-    # Play DTMF tones
-    response.pause(length=2)
+    if not NGROK_URL:
+        r = VoiceResponse()
+        r.hangup()
+        return str(r)
 
-    # FIX: Twilio Python uses response.play(digits="...") for DTMF
-    response.play(digits=DOB_DTMF)
+    transcription_callback_url = f"{NGROK_URL}/transcription"
 
-    response.pause(length=1)
-    response.play(digits=LICENSE_NUM_DTMF + '#')
+    # Build TwiML manually to avoid SDK version issues with newer nouns/attrs
+    twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Start>
+    <Transcription
+      statusCallbackUrl="{transcription_callback_url}"
+      track="{RTT_TRACK}"
+      languageCode="{RTT_LANGUAGE_CODE}"
+      transcriptionEngine="{RTT_ENGINE}"
+      partialResults="{RTT_PARTIAL_RESULTS}"
+    />
+  </Start>
 
-    # IMPORTANT: do not speak over the IVR.
-    # Let the IVR talk while the call is being recorded.
-    # Increase this if the IVR takes longer to speak the points.
-    response.pause(length=60)
+  <Pause length="2"/>
+  <Play digits="{DOB_DTMF}"/>
+  <Pause length="1"/>
+  <Play digits="{LICENSE_NUM_DTMF}#"/>
 
-    response.hangup()
-    return str(response)
+  <!-- Increase if the IVR takes longer to speak -->
+  <Pause length="90"/>
 
-@app.route('/call_status', methods=['POST'])
+  <Hangup/>
+</Response>
+"""
+    return Response(twiml, mimetype="text/xml")
+
+@app.route("/call_status", methods=["POST"])
 def call_status():
     data = request.values.to_dict()
     log_message(f"CALL_STATUS: {data}")
     return ("", 204)
 
-@app.route('/save_transcript', methods=['POST'])
+@app.route("/transcription", methods=["POST"])
+def transcription():
+    """
+    Receives Twilio Real-Time Transcription events.
+    Saves:
+    - transcripts/{CallSid}_{TranscriptionSid}.txt  (human readable)
+    - transcripts/{CallSid}_{TranscriptionSid}.jsonl (all events for debugging)
+    """
+    payload = safe_get_payload(request)
+
+    event = payload.get("TranscriptionEvent", "")
+    call_sid = payload.get("CallSid", "UNKNOWN_CALL_SID")
+    transcription_sid = payload.get("TranscriptionSid", "UNKNOWN_TRANSCRIPTION_SID")
+    track = payload.get("Track", payload.get("track", ""))
+    seq = payload.get("SequenceId", payload.get("SequenceID", ""))
+    ts = payload.get("Timestamp", "")
+
+    log_message(f"TRANSCRIPTION EVENT: {event} call={call_sid} transcription={transcription_sid} seq={seq} track={track}")
+
+    # Always keep a JSONL trail for debugging
+    try:
+        append_event_jsonl(call_sid, transcription_sid, payload)
+    except Exception as e:
+        log_message(f"ERROR WRITING JSONL EVENT: {e}")
+
+    if event == "transcription-started":
+        append_transcript_line(
+            call_sid,
+            transcription_sid,
+            f"[{ts}] [started] track={payload.get('Track','')} engine={payload.get('TranscriptionEngine','')}"
+        )
+        return ("", 204)
+
+    if event == "transcription-content":
+        # TranscriptionData is a JSON string in many payloads
+        raw = payload.get("TranscriptionData", "{}")
+        final_flag = str(payload.get("Final", "")).lower() == "true"
+
+        try:
+            td = json.loads(raw) if isinstance(raw, str) else (raw or {})
+        except Exception:
+            td = {}
+
+        text = (td.get("transcript") or td.get("Transcript") or "").strip()
+
+        if text:
+            # CHANGE: save partials too (so you don't end up with empty transcript)
+            marker = "final" if final_flag else "partial"
+            append_transcript_line(call_sid, transcription_sid, f"[{ts}] [{track}] ({marker}) {text}")
+            log_message(f"TRANSCRIPT ({marker}): {text}")
+
+        return ("", 204)
+
+    if event == "transcription-stopped":
+        append_transcript_line(call_sid, transcription_sid, f"[{ts}] [stopped]")
+        log_message("TRANSCRIPTION STOPPED")
+        return ("", 204)
+
+    if event == "transcription-error":
+        append_transcript_line(call_sid, transcription_sid, f"[{ts}] [error] {json.dumps(payload, ensure_ascii=False)}")
+        log_message("TRANSCRIPTION ERROR RECEIVED")
+        return ("", 204)
+
+    return ("", 204)
+
+@app.route("/save_transcript", methods=["POST"])
 def save_transcript():
     """
-    We keep the same route name, but it now receives Twilio's recording callbacks.
-    When RecordingStatus == 'completed', we download the audio, transcribe it,
-    and save transcript as a .txt next to the logs.
+    RecordingStatusCallback:
+    Downloads the audio recording and saves it locally.
+    (Transcription is handled via /transcription real-time events.)
     """
-    log_message("SAVE_TRANSCRIPT ENDPOINT CALLED")
+    log_message("SAVE_TRANSCRIPT (recording callback) ENDPOINT CALLED")
 
     data = request.values.to_dict()
-    log_message(f"RECEIVED DATA: {data}")
+    log_message(f"RECEIVED RECORDING CALLBACK DATA: {data}")
 
     recording_status = data.get("RecordingStatus", "")
     recording_url = data.get("RecordingUrl", "")
@@ -192,7 +284,6 @@ def save_transcript():
         log_message("ERROR: RecordingUrl missing in callback payload.")
         return ("", 204)
 
-    # Twilio lets you fetch the audio by adding an extension (.wav is easiest for STT)
     audio_url = recording_url + ".wav"
     audio_path = os.path.join(RECORDINGS_DIR, f"{call_sid}_{recording_sid}.wav")
 
@@ -205,28 +296,20 @@ def save_transcript():
             f.write(r.content)
 
         log_message(f"RECORDING SAVED: {audio_path}")
-
-        # Transcribe locally
-        log_message("TRANSCRIBING RECORDING (local STT)...")
-        transcript_text = transcribe_audio_local(audio_path)
-
-        transcript_file_path = save_transcript_file(call_sid, recording_sid, transcript_text)
-        log_message(f"TRANSCRIPT SAVED: {transcript_file_path}")
-        log_message(f"TRANSCRIPT TEXT: {transcript_text}")
-
     except Exception as e:
-        log_message(f"ERROR PROCESSING RECORDING: {str(e)}")
+        log_message(f"ERROR DOWNLOADING RECORDING: {str(e)}")
 
     return ("", 204)
 
 # ==========================================
 # Main
 # ==========================================
-if __name__ == '__main__':
+if __name__ == "__main__":
     init_log()
     log_message("APP STARTED")
     if NGROK_URL:
         log_message(f"NGROK_URL SET TO: {NGROK_URL}")
     else:
         log_message("WARNING: NGROK_URL not set. Please set it before making calls.")
-    app.run(host='0.0.0.0', port=5500, debug=True)
+
+    app.run(host="0.0.0.0", port=5500, debug=True)
