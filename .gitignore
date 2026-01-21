@@ -82,6 +82,13 @@ ehthumbs.db
 *.sqlite3
 *.db
 license_history.xlsx
+conversation_history.txt
+
+# Transcripts (contains Twilio credentials)
+transcripts/
+recordings/
+*.jsonl
+*.wav
 
 # Secrets and keys
 credentials.ini
