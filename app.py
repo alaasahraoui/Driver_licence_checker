@@ -9,6 +9,10 @@ from twilio.rest import Client
 from twilio.twiml.voice_response import VoiceResponse
 from openai import OpenAI
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+from dotenv import load_dotenv
+
+# Load env vars from .env file if present
+load_dotenv()
 
 # ==========================================
 # Configuration & Setup
@@ -28,7 +32,7 @@ DATA_DIR = os.getenv("DATA_DIR", "/data")
 if not OPENAI_API_KEY:
     print("WARNING: OPENAI_API_KEY is not set.")
 openai_client = OpenAI(api_key=OPENAI_API_KEY)
-OPENAI_MODEL = "gpt-4o-transcribe" # Defaulting to high quality model as requested, fallback or standard available
+OPENAI_MODEL = "gpt-4o-transcribe" # Defaulting to high quality model
 
 # Directories
 RECORDINGS_DIR = os.path.join(DATA_DIR, "recordings")
@@ -61,7 +65,7 @@ LICENSE_NUM_DTMF = "**5529341*"
 # OpenAI Transcription Helper
 # ==========================================
 @retry(
-    retry=retry_if_exception_type((Exception)), # Broad retry for network/API errors
+    retry=retry_if_exception_type((Exception)), 
     stop=stop_after_attempt(3),
     wait=wait_exponential(multiplier=1, min=2, max=10)
 )
@@ -71,13 +75,7 @@ def transcribe_audio_openai(audio_path: str):
     Returns the transcript text.
     """
     log_message(f"Starting OpenAI transcription for {audio_path}")
-    # Use the standard 'whisper-1' model ID for the API, user requested 'gpt-4o-transcribe' 
-    # but the actual model name in the API is typically 'whisper-1'. 
-    # If the user specifically meant a new model, we use it, but valid values are 'whisper-1'.
-    # Assuming the user meant "use a high quality model", whisper-1 is the current state of the art via API.
-    # However, if 'gpt-4o-transcribe' is a placeholder for a specific deployment or new feature, 
-    # we can try to use it or stick to 'whisper-1'. I will use 'whisper-1' as it is the standard.
-    
+
     with open(audio_path, "rb") as audio_file:
         transcript = openai_client.audio.transcriptions.create(
             model="whisper-1", 

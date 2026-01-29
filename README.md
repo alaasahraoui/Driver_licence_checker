@@ -1,190 +1,81 @@
 # License Checker - Automated IVR Call Bot
 
-An automated Flask application that calls an Italian IVR system, submits your license details via DTMF, and captures the voice response to extract your license points balance.
+An automated Flask application that calls an Italian IVR system, submits your license details via DTMF, and uses OpenAI's high-quality transcription to capture the voice response.
 
 ## ⚡ Quick Start
 
-**Already installed? Just run these commands in separate terminals:**
+### 1. Configure Environment
+Create a `.env` file in the root directory (or use `key.py` as a reference if migrating):
 
-### Terminal 1: Start Flask App
+```ini
+OPENAI_API_KEY=sk-proj-xxxxxxxxxxxxxxxxxxxxxxxx
+TWILIO_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxx
+TWILIO_TOKEN=your_auth_token_here
+TWILIO_PHONE=+39xxxxxxxxxx
+OFFICIAL_NUMBER=+39xxxxxxxxxx
+NGROK_URL=https://your-ngrok-url.ngrok-free.app
+DATA_DIR=./data
+```
+
+### 2. Start the App locally
+Run the following in your terminal:
+
 ```powershell
-.\.venv\Scripts\Activate.ps1
+# Install dependencies
+.\.venv\Scripts\pip.exe install -r requirements.txt
+
+# Start the Flask app
 .\.venv\Scripts\python.exe app.py
 ```
 
-### Terminal 2: Start ngrok Tunnel
+### 3. Start ngrok Tunnel (in a separate terminal)
 ```powershell
-C:\ngrok\ngrok.exe http 5500
+ngrok http 5500
 ```
+*Remember to update `NGROK_URL` in your `.env` file with the new https URL provided by ngrok.*
 
-### Terminal 3: Trigger the Call (in browser or curl)
+### 4. Trigger the Call
+Open your browser or use curl:
 ```
 http://localhost:5500/start-auto-check
 ```
 
-**That's it!** The app will call, submit your details, and save results to `license_history.xlsx`
-
 ---
 
-## 📋 Prerequisites
+## 🛠 Features
 
-- Python 3.10+
-- Twilio account with a phone number
-- ngrok (for exposing your local server to the internet)
+- **OpenAI Transcription**: Uses OpenAI's `whisper-1` model for high-accuracy Italian transcription.
+- **Asynchronous Processing**: Downloads and processes recordings in the background without blocking the webhook.
+- **Robust Error Handling**: Retries API calls automatically on transient failures.
+- **Docker Ready**: Includes `Dockerfile` and `wsgi.py` for easy deployment.
 
-## 🚀 Installation
+## 📂 Project Structure
 
-### 1. Set up Virtual Environment
+- `app.py`: Main Flask application with Twilio and OpenAI logic.
+- `.env`: Configuration secrets (API keys, phone numbers).
+- `data/`: Directory where recordings and transcripts are saved.
+- `requirements.txt`: Python dependencies.
+- `Dockerfile`: Container definition for deployment.
 
-```powershell
-# Create virtual environment (if not already done)
-python -m venv .venv
+## 🐳 Docker Deployment
 
-# Activate it
-.\.venv\Scripts\Activate.ps1
-```
+The app is ready for deployment on platforms like Fly.io or Render.
 
-### 2. Install Dependencies
-
-```powershell
-.\.venv\Scripts\pip.exe install flask twilio pandas openpyxl
-```
-
-Or install all at once:
-
-```powershell
-.\.venv\Scripts\pip.exe install -r requirements.txt
-```
-
-### 3. Install ngrok
-
-```powershell
-# Download and extract to C:\ngrok
-$ProgressPreference = 'SilentlyContinue'
-Invoke-WebRequest -Uri "https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-windows-amd64.zip" -OutFile "ngrok.zip"
-Expand-Archive -Path "ngrok.zip" -DestinationPath "C:\ngrok" -Force
-```
-
-Add ngrok to PATH:
-
-```powershell
-[Environment]::SetEnvironmentVariable("Path", $env:Path + ";C:\ngrok", [EnvironmentVariableTarget]::User)
-```
-
-## ⚙️ Configuration
-
-Edit `app.py` and fill in the following in the **CONFIGURATION** section:
-
-```python
-TWILIO_SID = "ACxxxxxxxxxxxxxxxxxxxxxxxxxx"     # Your Twilio Account SID
-TWILIO_TOKEN = "your_auth_token_here"          # Your Twilio Auth Token
-TWILIO_PHONE = "+1234567890"                   # Your Twilio phone number
-OFFICIAL_NUMBER = "+393533201096"              # Number to call (Italian IVR)
-DOB_DTMF = "15041985"                          # Date of birth (DDMMYYYY)
-LICENSE_NUM_DTMF = "1234567"                   # License number (numeric part)
-```
-
-### Get Twilio Credentials
-1. Go to [Twilio Console](https://www.twilio.com/console)
-2. Copy your **Account SID** and **Auth Token**
-3. Get a verified phone number for testing
-
-## 🏃 Running the App
-
-### Terminal 1: Start Flask Server
-
-```powershell
-.\.venv\Scripts\python.exe app.py
-```
-
-Server will run on:
-- Local: `http://127.0.0.1:5500`
-- Network: `http://192.168.199.44:5500` (adjust IP as needed)
-
-### Terminal 2: Start ngrok Tunnel
-
-```powershell
-C:\ngrok\ngrok.exe http 5500
-```
-
-Note the public URL (e.g., `https://haggishly-unrecognitory-arlen.ngrok.app`)
-
-## 💻 Using the App
-
-### Option 1: Manual Trigger (Testing)
-
-1. Open your browser and navigate to:
-   ```
-   http://localhost:5500/start-auto-check
-   ```
-   Or use the ngrok URL:
-   ```
-   https://haggishly-unrecognitory-arlen.ngrok.app/start-auto-check
+1. **Build the image**:
+   ```bash
+   docker build -t license-checker .
    ```
 
-2. The app will:
-   - Call the OFFICIAL_NUMBER
-   - Automatically send your DOB via DTMF
-   - Send your license number via DTMF
-   - Listen for voice response (Italian)
-   - Record the transcript to `license_history.xlsx`
-
-### Option 2: Automated Scheduling
-
-Use Windows Task Scheduler or a cron-like tool to trigger the endpoint periodically.
-
-## 📊 Output
-
-Results are saved to `license_history.xlsx` with columns:
-- **Timestamp**: When the call was made
-- **Points Balance**: Extracted from voice response
-- **Transcript**: Full speech-to-text result
-- **Status**: Success/Failure status
+2. **Run container**:
+   ```bash
+   docker run -p 8000:8000 --env-file .env license-checker
+   ```
 
 ## 🔗 API Endpoints
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/` | GET | Health check |
-| `/start-auto-check` | GET | Triggers the automated call |
-| `/navigate_ivr` | POST | Handles IVR navigation (Twilio callback) |
-| `/handle_transcription` | POST | Processes voice response and saves to Excel |
-
-## 🐛 Troubleshooting
-
-### "ModuleNotFoundError: No module named 'twilio'"
-Make sure you're using the `.venv` Python:
-```powershell
-.\.venv\Scripts\python.exe app.py
-```
-
-### ngrok not found
-Add `C:\ngrok` to your PATH or run with full path:
-```powershell
-C:\ngrok\ngrok.exe http 5500
-```
-
-### Twilio call not connecting
-- Verify SID, Token, and phone number in `app.py`
-- Ensure OFFICIAL_NUMBER is correct (with country code)
-- Check Twilio console logs
-
-### Voice response not captured
-- Ensure microphone/speaker settings are correct
-- Verify Italian language is supported in your Twilio account
-- Check logs for speech recognition errors
-
-## 📝 Notes
-
-- The app runs in **debug mode** by default (auto-reload on code changes)
-- For production, use a WSGI server like Gunicorn:
-  ```powershell
-  pip install gunicorn
-  gunicorn --bind 0.0.0.0:5500 app:app
-  ```
-
-- ngrok session expires after ~2 hours on free tier; restart as needed
-
-## 📞 Support
-
-For Twilio issues, visit: https://www.twilio.com/docs
+| `/` | GET | Health check and status |
+| `/start-auto-check` | GET | Initiates the outbound call |
+| `/ivr` | POST | Twilio webhook for call flow (DTMF) |
+| `/save_transcript` | POST | Webhook for processing completed recordings |
