@@ -1,81 +1,111 @@
-# License Checker - Automated IVR Call Bot
+# Cloud Run Deployment Guide
 
-An automated Flask application that calls an Italian IVR system, submits your license details via DTMF, and uses OpenAI's high-quality transcription to capture the voice response.
+This guide details how to deploy the License Checker backend to Google Cloud Run with Cloud Tasks for reliable background processing.
 
-## ⚡ Quick Start
+## Prerequisites
 
-### 1. Configure Environment
-Create a `.env` file in the root directory (or use `key.py` as a reference if migrating):
+- Google Cloud Project with Billing enabled.
+- `gcloud` CLI installed and authenticated.
 
-```ini
-OPENAI_API_KEY=sk-proj-xxxxxxxxxxxxxxxxxxxxxxxx
-TWILIO_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxx
-TWILIO_TOKEN=your_auth_token_here
-TWILIO_PHONE=+39xxxxxxxxxx
-OFFICIAL_NUMBER=+39xxxxxxxxxx
-NGROK_URL=https://your-ngrok-url.ngrok-free.app
-DATA_DIR=./data
+## 1. Enable APIs
+
+```bash
+gcloud services enable run.googleapis.com \
+    cloudtasks.googleapis.com \
+    artifactregistry.googleapis.com \
+    storage.googleapis.com \
+    compute.googleapis.com
 ```
 
-### 2. Start the App locally
-Run the following in your terminal:
+## 2. Setup Resources
 
-```powershell
-# Install dependencies
-.\.venv\Scripts\pip.exe install -r requirements.txt
-
-# Start the Flask app
-.\.venv\Scripts\python.exe app.py
+### Create Cloud Storage Bucket
+(Skip if you already have one)
+```bash
+export GCS_BUCKET_NAME=your-gcs-bucket-name-unique
+gcloud storage buckets create gs://$GCS_BUCKET_NAME --location=europe-west1
 ```
 
-### 3. Start ngrok Tunnel (in a separate terminal)
-```powershell
-ngrok http 5500
-```
-*Remember to update `NGROK_URL` in your `.env` file with the new https URL provided by ngrok.*
-
-### 4. Trigger the Call
-Open your browser or use curl:
-```
-http://localhost:5500/start-auto-check
+### Create Cloud Tasks Queue
+```bash
+gcloud tasks queues create transcribe-queue \
+    --location=europe-west1
 ```
 
----
+## 3. Build & Deploy
 
-## 🛠 Features
+### Submit Build
+```bash
+gcloud builds submit --tag gcr.io/$(gcloud config get-value project)/license-checker
+```
 
-- **OpenAI Transcription**: Uses OpenAI's `whisper-1` model for high-accuracy Italian transcription.
-- **Asynchronous Processing**: Downloads and processes recordings in the background without blocking the webhook.
-- **Robust Error Handling**: Retries API calls automatically on transient failures.
-- **Docker Ready**: Includes `Dockerfile` and `wsgi.py` for easy deployment.
+### Deploy to Cloud Run
+Replace the placeholder values with your actual keys.
 
-## 📂 Project Structure
+```bash
+gcloud run deploy license-checker \
+  --image gcr.io/$(gcloud config get-value project)/license-checker \
+  --region europe-west1 \
+  --allow-unauthenticated \
+  --set-env-vars="GCS_BUCKET_NAME=$GCS_BUCKET_NAME" \
+  --set-env-vars="CLOUD_TASKS_QUEUE=transcribe-queue" \
+  --set-env-vars="CLOUD_TASKS_LOCATION=europe-west1" \
+  --set-env-vars="OPENAI_API_KEY=sk-..." \
+  --set-env-vars="TWILIO_SID=AC..." \
+  --set-env-vars="TWILIO_TOKEN=..." \
+  --set-env-vars="TWILIO_PHONE=+1234567890" \
+  --set-env-vars="OFFICIAL_NUMBER=+390645775962" \
+  --set-env-vars="START_API_KEY=your-start-secret" \
+  --set-env-vars="TRANSCRIPTS_API_KEY=your-transcript-secret"
+```
 
-- `app.py`: Main Flask application with Twilio and OpenAI logic.
-- `.env`: Configuration secrets (API keys, phone numbers).
-- `data/`: Directory where recordings and transcripts are saved.
-- `requirements.txt`: Python dependencies.
-- `Dockerfile`: Container definition for deployment.
+### **CRITICAL: Post-Deploy Configuration**
 
-## 🐳 Docker Deployment
+After deployment, Cloud Run gives you a URL (e.g., `https://license-checker-xyz.a.run.app`).
 
-The app is ready for deployment on platforms like Fly.io or Render.
-
-1. **Build the image**:
+1. **Update `BASE_URL` Env Var**:
+   You must update the service with its own URL so it knows where to tell Twilio and Cloud Tasks to call back.
    ```bash
-   docker build -t license-checker .
+   export SERVICE_URL=$(gcloud run services describe license-checker --region europe-west1 --format 'value(status.url)')
+   
+   gcloud run services update license-checker \
+     --region europe-west1 \
+     --set-env-vars="BASE_URL=$SERVICE_URL"
    ```
 
-2. **Run container**:
+2. **Configure Twilio**:
+   - Go to Twilio Console > Phone Numbers > Active Numbers.
+   - Set Voice Webhook to: `$SERVICE_URL/start_call` (or handle via API logic).
+   - Actually, your app initiates calls via API, so just ensure `BASE_URL` is set correctly above. The `initiate_call_logic` uses `BASE_URL` to tell Twilio where to send callbacks (`/save_transcript`).
+
+## 4. Verification Checklist
+
+1. **Health Check**:
+   Visit `$SERVICE_URL/health`.
+   Expect: `{"status": "ok", "gcs_configured": true, ...}`
+
+2. **Trigger Flow**:
+   Call the start endpoint:
    ```bash
-   docker run -p 8000:8000 --env-file .env license-checker
+   curl -H "X-API-Key: your-start-secret" \
+     "$SERVICE_URL/start/5529341/20111996"
    ```
 
-## 🔗 API Endpoints
+3. **Verify Task Enqueue**:
+   Check Cloud Tasks logs or the queue in Console. You should see a task created when Twilio sends the recording callback.
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/` | GET | Health check and status |
-| `/start-auto-check` | GET | Initiates the outbound call |
-| `/ivr` | POST | Twilio webhook for call flow (DTMF) |
-| `/save_transcript` | POST | Webhook for processing completed recordings |
+4. **Verify GCS**:
+   Check your bucket for `transcripts/{job_id}.txt`.
+
+## Cloud Tasks Payload Schema
+
+The worker expects this JSON at `POST /tasks/process_recording`:
+
+```json
+{
+  "job_id": "uuid-or-unique-key",
+  "recording_url": "https://api.twilio.com/...",
+  "call_sid": "CA...",
+  "recording_sid": "RE..."
+}
+```

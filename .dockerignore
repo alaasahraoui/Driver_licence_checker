@@ -1,0 +1,36 @@
+# Python specific
+__pycache__/
+*.pyc
+
+# Virtual Environment
+.venv/
+venv/
+env/
+
+# Git
+.git/
+.gitignore
+
+# Environment Variables & Secrets
+.env
+key.py
+*.key
+*.pem
+
+# Local Data & Logs
+data/
+recordings/
+transcripts/
+transcripts - Copie/
+conversation_history.txt
+license_history.xlsx
+
+# IDE Settings
+.vscode/
+.idea/
+
+# Artifacts
+ngrok.zip
+ngrok.exe
+artifacts/
+*.log

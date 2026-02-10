@@ -1,20 +1,19 @@
-# Use official Python runtime as a parent image
-FROM python:3.9-slim
+# Use official Python image (full version to avoid missing build tools)
+FROM python:3.11
 
-# Set the working directory to /app
+# Allow statements and log messages to immediately appear in the Knative logs
+ENV PYTHONUNBUFFERED=True
+
+# Set working directory
 WORKDIR /app
 
-# Copy the current directory contents into the container at /app
-COPY . /app
+# Install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Install any needed packages specified in requirements.txt
-RUN pip install --trusted-host pypi.python.org -r requirements.txt
+# Copy application code
+COPY . .
 
-# Make port 8000 available to the world outside this container
-EXPOSE 8000
-
-# Define environment variable
-ENV DATA_DIR /data
-
-# Run app.py when the container launches using gunicorn
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "wsgi:app"]
+# Run with Gunicorn
+# Timeout is set to 0 to allow Cloud Run to handle timeouts
+CMD exec gunicorn --bind :$PORT --workers 1 --threads 8 --timeout 0 app:app

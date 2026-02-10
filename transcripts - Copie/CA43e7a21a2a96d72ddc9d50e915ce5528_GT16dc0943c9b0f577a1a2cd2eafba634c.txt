@@ -1,0 +1,110 @@
+[2026-01-21T14:52:09.650095067Z] [started] track=both_tracks engine=google
+[2026-01-21T14:52:11.204621636Z] [inbound_track] (partial) Benvenuti
+[2026-01-21T14:52:11.814148554Z] [inbound_track] (partial) benvenuti
+[2026-01-21T14:52:11.814230230Z] [inbound_track] (partial) nel
+[2026-01-21T14:52:12.104888950Z] [inbound_track] (partial) nel servizio.
+[2026-01-21T14:52:12.104803431Z] [inbound_track] (partial) Benvenuti
+[2026-01-21T14:52:12.408756692Z] [inbound_track] (partial) Benvenuti nel
+[2026-01-21T14:52:12.408836076Z] [inbound_track] (partial) servizio.
+[2026-01-21T14:52:12.502588412Z] [inbound_track] (partial) servizio che
+[2026-01-21T14:52:12.502507309Z] [inbound_track] (partial) benvenuti nel
+[2026-01-21T14:52:12.714000479Z] [inbound_track] (partial) che
+[2026-01-21T14:52:12.724235809Z] [inbound_track] (partial) che for
+[2026-01-21T14:52:12.713916585Z] [inbound_track] (partial) benvenuti nel servizio
+[2026-01-21T14:52:12.724151440Z] [inbound_track] (partial) benvenuti nel servizio
+[2026-01-21T14:52:12.823470608Z] [inbound_track] (partial) che Forni
+[2026-01-21T14:52:12.823336831Z] [inbound_track] (partial) benvenuti nel servizio
+[2026-01-21T14:52:12.915852519Z] [inbound_track] (partial) che fornisce.
+[2026-01-21T14:52:12.915746151Z] [inbound_track] (partial) Benvenuti nel servizio
+[2026-01-21T14:52:13.102064249Z] [inbound_track] (partial) Benvenuti nel servizio che
+[2026-01-21T14:52:13.102148389Z] [inbound_track] (partial) fornisce.
+[2026-01-21T14:52:13.311879703Z] [inbound_track] (partial) benvenuti nel servizio che
+[2026-01-21T14:52:13.311973546Z] [inbound_track] (partial) fornisce il
+[2026-01-21T14:52:13.521334750Z] [inbound_track] (partial) benvenuti nel servizio che fornisce
+[2026-01-21T14:52:13.521411264Z] [inbound_track] (partial) il
+[2026-01-21T14:52:13.619993063Z] [inbound_track] (partial) il Sal.
+[2026-01-21T14:52:13.619876332Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce
+[2026-01-21T14:52:13.645178694Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce
+[2026-01-21T14:52:13.645263505Z] [inbound_track] (partial) il saldo.
+[2026-01-21T14:52:13.906940136Z] [inbound_track] (partial) saldo punti
+[2026-01-21T14:52:13.906817441Z] [inbound_track] (partial) benvenuti nel servizio che fornisce il
+[2026-01-21T14:52:14.211071179Z] [inbound_track] (partial) benvenuti nel servizio che fornisce il saldo
+[2026-01-21T14:52:14.211151283Z] [inbound_track] (partial) punti
+[2026-01-21T14:52:14.315193318Z] [inbound_track] (partial) punti della
+[2026-01-21T14:52:14.315109021Z] [inbound_track] (partial) benvenuti nel servizio che fornisce il saldo
+[2026-01-21T14:52:14.505961078Z] [inbound_track] (partial) della
+[2026-01-21T14:52:14.505875567Z] [inbound_track] (partial) benvenuti nel servizio che fornisce il saldo punti
+[2026-01-21T14:52:14.604391668Z] [inbound_track] (partial) della propria.
+[2026-01-21T14:52:14.604297686Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti
+[2026-01-21T14:52:14.811787610Z] [inbound_track] (partial) della propria pa.
+[2026-01-21T14:52:14.811684228Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti
+[2026-01-21T14:52:14.930806188Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della
+[2026-01-21T14:52:14.930898589Z] [inbound_track] (partial) propria pa.
+[2026-01-21T14:52:14.949694784Z] [inbound_track] (partial) propria pate.
+[2026-01-21T14:52:14.949621113Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della
+[2026-01-21T14:52:15.021936247Z] [inbound_track] (partial) propria patente.
+[2026-01-21T14:52:15.021833563Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della
+[2026-01-21T14:52:15.205684440Z] [inbound_track] (partial) patente di
+[2026-01-21T14:52:15.205585571Z] [inbound_track] (partial) benvenuti nel servizio che fornisce il saldo punti della propria
+[2026-01-21T14:52:15.312841907Z] [inbound_track] (partial) patente di guida.
+[2026-01-21T14:52:15.312750973Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria
+[2026-01-21T14:52:15.601022600Z] [inbound_track] (partial) di guida.
+[2026-01-21T14:52:15.600929783Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente
+[2026-01-21T14:52:15.798885024Z] [inbound_track] (partial) guida.
+[2026-01-21T14:52:15.798806158Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di
+[2026-01-21T14:52:16.104829484Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida.
+[2026-01-21T14:52:16.704816239Z] [inbound_track] (partial) benvenuti nel servizio che fornisce il saldo punti della propria patente di guida
+[2026-01-21T14:52:16.704903737Z] [inbound_track] (partial) il
+[2026-01-21T14:52:17.006028001Z] [inbound_track] (partial) il servizio.
+[2026-01-21T14:52:17.005917333Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida
+[2026-01-21T14:52:17.306180228Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il
+[2026-01-21T14:52:17.306276138Z] [inbound_track] (partial) servizio.
+[2026-01-21T14:52:17.409192070Z] [inbound_track] (partial) servizio è
+[2026-01-21T14:52:17.409104062Z] [inbound_track] (partial) benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il
+[2026-01-21T14:52:17.611867738Z] [inbound_track] (partial) benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio
+[2026-01-21T14:52:17.617189866Z] [inbound_track] (partial) è disponibile.
+[2026-01-21T14:52:17.611978305Z] [inbound_track] (partial) è
+[2026-01-21T14:52:17.617050865Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio
+[2026-01-21T14:52:18.007840406Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è
+[2026-01-21T14:52:18.007930846Z] [inbound_track] (partial) disponibile.
+[2026-01-21T14:52:18.212869039Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile
+[2026-01-21T14:52:18.212973284Z] [inbound_track] (partial) h?
+[2026-01-21T14:52:18.512745072Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile
+[2026-01-21T14:52:18.512835066Z] [inbound_track] (partial) H2.
+[2026-01-21T14:52:18.810554183Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile
+[2026-01-21T14:52:18.810802773Z] [inbound_track] (partial) H24.
+[2026-01-21T14:52:19.411642527Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile H24.
+[2026-01-21T14:52:19.706076983Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24
+[2026-01-21T14:52:19.706196832Z] [inbound_track] (partial) 7.
+[2026-01-21T14:52:19.905657962Z] [inbound_track] (partial) 7 giorni.
+[2026-01-21T14:52:19.905573330Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24
+[2026-01-21T14:52:20.212451776Z] [inbound_track] (partial) 7 giorni su.
+[2026-01-21T14:52:20.212348633Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24
+[2026-01-21T14:52:20.302142919Z] [inbound_track] (partial) giorni su.
+[2026-01-21T14:52:20.302034483Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24 7
+[2026-01-21T14:52:20.500679541Z] [inbound_track] (partial) su.
+nuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24 7 giorni
+[2026-01-21T14:52:20.612914410Z] [inbound_track] (partial) su 7.
+[2026-01-21T14:52:20.612827056Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24 7 giorni
+[2026-01-21T14:52:20.803790983Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24 7 giorni su
+[2026-01-21T14:52:20.803905467Z] [inbound_track] (partial) 7.
+[2026-01-21T14:52:21.008418456Z] [inbound_track] (partial) 7 al
+[2026-01-21T14:52:21.008264449Z] [inbound_track] (partial) benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24 7 giorni su
+[2026-01-21T14:52:21.212860938Z] [inbound_track] (partial) 7 al costo.
+[2026-01-21T14:52:21.212771400Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24 7 giorni su
+[2026-01-21T14:52:21.224380646Z] [inbound_track] (partial) al costo.
+[2026-01-21T14:52:21.224291490Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24 7 giorni su 7
+[2026-01-21T14:52:21.409560658Z] [inbound_track] (partial) benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24 7 giorni su 7
+[2026-01-21T14:52:21.409651784Z] [inbound_track] (partial) al costo di
+[2026-01-21T14:52:21.524684318Z] [inbound_track] (partial) benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24 7 giorni su 7
+[2026-01-21T14:52:21.524777782Z] [inbound_track] (partial) al costo di una
+[2026-01-21T14:52:21.609273408Z] [inbound_track] (partial) costo di una
+[2026-01-21T14:52:21.609183382Z] [inbound_track] (partial) benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24 7 giorni su 7 al
+[2026-01-21T14:52:21.839470014Z] [inbound_track] (partial) di una telefonata.
+[2026-01-21T14:52:21.839310170Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24 7 giorni su 7 al costo
+[2026-01-21T14:52:21.819468925Z] [inbound_track] (partial) benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24 7 giorni su 7 al costo
+[2026-01-21T14:52:21.819573500Z] [inbound_track] (partial) di una
+[2026-01-21T14:52:22.013645042Z] [inbound_track] (partial) una telefonata.
+[2026-01-21T14:52:22.013546899Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24 7 giorni su 7 al costo di
+[2026-01-21T14:52:22.104043320Z] [inbound_track] (partial) Benvenuti nel servizio che fornisce il saldo punti della propria patente di guida il servizio è disponibile h24 7 giorni su 7 al costo di una
+[2026-01-21T14:52:22.104141006Z] [inbound_track] (partial) telefonata.
